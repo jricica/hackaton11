@@ -7,7 +7,7 @@ cd backend
 python -m venv venv
 .\venv\Scripts\activate
 
-pip install django djangorestframework django-cors-headers djangorestframework-simplejwt yfinance channels[daphne] redis celery psycopg2-binary httpx openai
+pip install django djangorestframework django-cors-headers djangorestframework-simplejwt yfinance channels[daphne] redis celery psycopg2-binary httpx openai google-cloud-aiplatform
 
 django-admin startproject core .
 

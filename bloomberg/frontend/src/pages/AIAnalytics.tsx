@@ -1,8 +1,21 @@
-import React from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, BrainCircuit, Activity, Network, LineChart } from 'lucide-react';
+import { analyticsService } from '../services/api';
 
 export default function AIAnalytics() {
+    const [signals, setSignals] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchSignals = async () => {
+            const data = await analyticsService.getSignals();
+            setSignals(data);
+            setIsLoading(false);
+        };
+        fetchSignals();
+    }, []);
+
     return (
         <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 space-y-8 flex flex-col h-full">
             <section className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
@@ -61,24 +74,26 @@ export default function AIAnalytics() {
                         <h3 className="text-2xl font-black text-white mb-6 relative z-10">Alpha Signals</h3>
 
                         <div className="space-y-4 relative z-10">
-                            {[
-                                { asset: 'BTC', signal: 'STRONG BUY', conf: 94, timeframe: '48h' },
-                                { asset: 'AMZN', signal: 'HOLD', conf: 65, timeframe: '7d' },
-                                { asset: 'EUR/USD', signal: 'SELL', conf: 82, timeframe: '24h' },
-                            ].map((sig, i) => (
-                                <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.1 }} key={sig.asset} className="bg-[#0F172A] border border-[#334155] p-4 rounded-2xl flex justify-between items-center group hover:border-purple-500/50 transition-colors">
-                                    <div>
-                                        <p className="font-bold text-white text-lg">{sig.asset}</p>
-                                        <p className="text-xs text-slate-500 font-medium">Horizon: {sig.timeframe}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className={`font-black text-xs px-2 py-1 rounded mb-1 inline-block ${sig.signal.includes('BUY') ? 'bg-emerald-500/20 text-emerald-400' : sig.signal.includes('SELL') ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-700 text-slate-300'}`}>
-                                            {sig.signal}
-                                        </p>
-                                        <p className="text-xs text-purple-400 font-bold">{sig.conf}% Match</p>
-                                    </div>
-                                </motion.div>
-                            ))}
+                            {isLoading ? (
+                                [...Array(3)].map((_, i) => (
+                                    <div key={i} className="h-20 bg-slate-800 animate-pulse rounded-2xl"></div>
+                                ))
+                            ) : (
+                                signals.map((sig: any, i: number) => (
+                                    <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.1 }} key={sig.asset} className="bg-[#0F172A] border border-[#334155] p-4 rounded-2xl flex justify-between items-center group hover:border-purple-500/50 transition-colors">
+                                        <div>
+                                            <p className="font-bold text-white text-lg">{sig.asset}</p>
+                                            <p className="text-xs text-slate-500 font-medium">Horizon: {sig.timeframe}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className={`font-black text-xs px-2 py-1 rounded mb-1 inline-block ${sig.signal.includes('BUY') ? 'bg-emerald-500/20 text-emerald-400' : sig.signal.includes('SELL') ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-700 text-slate-300'}`}>
+                                                {sig.signal}
+                                            </p>
+                                            <p className="text-xs text-purple-400 font-bold">{sig.conf}% Match</p>
+                                        </div>
+                                    </motion.div>
+                                ))
+                            )}
                         </div>
 
                         <button className="w-full mt-6 py-3 rounded-xl bg-purple-500/20 text-purple-400 font-bold text-sm border border-purple-500/30 hover:bg-purple-500/30 transition-colors relative z-10">

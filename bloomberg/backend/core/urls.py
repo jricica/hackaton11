@@ -5,6 +5,7 @@ from users.views import RegisterView, ProfileView
 from portfolios.views import PortfolioViewSet
 from assets.views import AssetViewSet
 from ai_assistant.views import ExplainMetricView
+from analytics.views import SignalsView
 from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
@@ -22,6 +23,7 @@ urlpatterns = [
     
     # AI Assistant
     path('api/ai/explain-metric', ExplainMetricView.as_view(), name='explain-metric'),
+    path('api/analytics/signals', SignalsView.as_view(), name='signals'),
     
     # Custom Router
     path('api/', include(router.urls)),

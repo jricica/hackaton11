@@ -1,25 +1,71 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Briefcase, ArrowUpRight, ArrowDownRight, PieChart, Activity, DollarSign, Plus } from 'lucide-react';
-
-const PORTFOLIOS = [
-    { id: 1, name: 'Tech Growth', value: 124500.50, change: 5.2, active: true },
-    { id: 2, name: 'Dividend Yield', value: 45200.00, change: -1.4, active: true },
-    { id: 3, name: 'Crypto Speculative', value: 8900.20, change: 12.8, active: true },
-];
-
-const ASSETS = [
-    { symbol: 'AAPL', name: 'Apple Inc.', value: 45000, percentage: 35, color: 'bg-emerald-500' },
-    { symbol: 'MSFT', name: 'Microsoft', value: 35000, percentage: 28, color: 'bg-indigo-500' },
-    { symbol: 'NVDA', name: 'Nvidia', value: 24500.50, percentage: 20, color: 'bg-cyan-500' },
-    { symbol: 'TSLA', name: 'Tesla', value: 20000, percentage: 17, color: 'bg-rose-500' },
-];
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Briefcase, ArrowUpRight, PieChart, Activity, DollarSign, Plus, Sparkles, X, Loader2 } from 'lucide-react';
+import { aiService, portfolioService } from '../services/api';
 
 export default function Portfolio() {
-    const totalValue = PORTFOLIOS.reduce((acc, p) => acc + p.value, 0);
+    const [portfolios, setPortfolios] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [explanation, setExplanation] = useState<string | null>(null);
+    const [isExplaining, setIsExplaining] = useState(false);
+
+    useEffect(() => {
+        const fetchPortfolios = async () => {
+            const data = await portfolioService.getPortfolios();
+            setPortfolios(data);
+            setIsLoading(false);
+        };
+        fetchPortfolios();
+    }, []);
+
+    const totalValue = portfolios.reduce((acc, p) => acc + Number(p.balance_virtual || 0), 0);
+
+    // Mock assets for detail if real positions aren't fully mapped yet, 
+    // but at least the portfolio list is real.
+    // In a real app we'd fetch positions per portfolio.
+    const ASSETS = [
+        { symbol: 'AAPL', name: 'Apple Inc.', value: 45000, percentage: 35, color: 'bg-emerald-500' },
+        { symbol: 'MSFT', name: 'Microsoft', value: 35000, percentage: 28, color: 'bg-indigo-500' },
+        { symbol: 'NVDA', name: 'Nvidia', value: 24500.50, percentage: 20, color: 'bg-cyan-500' },
+        { symbol: 'TSLA', name: 'Tesla', value: 20000, percentage: 17, color: 'bg-rose-500' },
+    ];
+
+    const handleExplain = async (metric: string) => {
+        setIsExplaining(true);
+        setExplanation(null);
+        const res = await aiService.explainMetric(metric);
+        setExplanation(res.explanation);
+        setIsExplaining(false);
+    };
 
     return (
         <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 space-y-8">
+            <AnimatePresence>
+                {explanation && (
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    >
+                        <div className="bg-[#0F172A] border border-indigo-500/30 rounded-3xl p-8 max-w-lg w-full shadow-2xl relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-4">
+                                <button onClick={() => setExplanation(null)} className="p-2 hover:bg-slate-800 rounded-full text-slate-400">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+                            <div className="flex items-center space-x-3 mb-4 text-indigo-400">
+                                <Sparkles className="w-6 h-6" />
+                                <h3 className="text-xl font-black uppercase tracking-tighter">AI Insight</h3>
+                            </div>
+                            <p className="text-slate-300 leading-relaxed font-medium">
+                                {explanation}
+                            </p>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             <section className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div>
                     <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-2">
@@ -51,23 +97,33 @@ export default function Portfolio() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-                            {PORTFOLIOS.map((p, i) => (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                                    key={p.id} className="bg-[#1E293B]/50 hover:bg-[#1E293B] border border-[#334155]/50 rounded-2xl p-5 cursor-pointer transition-colors group"
-                                >
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center border border-slate-700 group-hover:border-indigo-500/50 transition-colors">
-                                            <Briefcase className="w-5 h-5 text-indigo-400" />
+                            {isLoading ? (
+                                [...Array(3)].map((_, i) => (
+                                    <div key={i} className="h-40 bg-slate-800/50 animate-pulse rounded-2xl border border-slate-700"></div>
+                                ))
+                            ) : portfolios.length === 0 ? (
+                                <div className="col-span-full py-10 text-center text-slate-500 font-bold border-2 border-dashed border-slate-800 rounded-2xl">
+                                    No portfolios found. Create your first one to start trading.
+                                </div>
+                            ) : (
+                                portfolios.map((p: any, i: number) => (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                                        key={p.id} className="bg-[#1E293B]/50 hover:bg-[#1E293B] border border-[#334155]/50 rounded-2xl p-5 cursor-pointer transition-colors group"
+                                    >
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center border border-slate-700 group-hover:border-indigo-500/50 transition-colors">
+                                                <Briefcase className="w-5 h-5 text-indigo-400" />
+                                            </div>
+                                            <span className={`text-xs font-bold px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400`}>
+                                                Active
+                                            </span>
                                         </div>
-                                        <span className={`text-xs font-bold px-2 py-1 rounded-md ${p.change >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`}>
-                                            {p.change >= 0 ? '+' : ''}{p.change}%
-                                        </span>
-                                    </div>
-                                    <h4 className="text-white font-bold mb-1">{p.name}</h4>
-                                    <p className="text-2xl font-black text-slate-200 tracking-tight">${p.value.toLocaleString('en-US')}</p>
-                                </motion.div>
-                            ))}
+                                        <h4 className="text-white font-bold mb-1">{p.name}</h4>
+                                        <p className="text-2xl font-black text-slate-200 tracking-tight">${Number(p.balance_virtual).toLocaleString()}</p>
+                                    </motion.div>
+                                ))
+                            )}
                         </div>
                     </div>
 
@@ -94,7 +150,12 @@ export default function Portfolio() {
                 </div>
 
                 <div className="space-y-6">
-                    <div className="bg-[#0F172A]/80 backdrop-blur-2xl border border-[#1E293B] rounded-3xl p-8">
+                    <div className="bg-[#0F172A]/80 backdrop-blur-2xl border border-[#1E293B] rounded-3xl p-8 relative">
+                        {isExplaining && (
+                            <div className="absolute inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] rounded-3xl flex items-center justify-center">
+                                <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
+                            </div>
+                        )}
                         <h3 className="text-xl font-bold text-white flex items-center mb-6">
                             <PieChart className="w-5 h-5 text-cyan-400 mr-2" /> Asset Allocation
                         </h3>
@@ -110,9 +171,17 @@ export default function Portfolio() {
                                                 <p className="text-[10px] text-slate-500 font-medium uppercase mt-1">{asset.name}</p>
                                             </div>
                                         </div>
-                                        <div className="text-right">
-                                            <p className="text-white font-bold leading-none">{asset.percentage}%</p>
-                                            <p className="text-[10px] text-slate-400 font-mono mt-1">${asset.value.toLocaleString()}</p>
+                                        <div className="flex items-center space-x-3">
+                                            <button
+                                                onClick={() => handleExplain(`Allocation of ${asset.percentage}% in ${asset.name} (${asset.symbol})`)}
+                                                className="opacity-0 group-hover:opacity-100 p-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-lg text-indigo-400 transition-all border border-indigo-500/20"
+                                            >
+                                                <Sparkles className="w-3.5 h-3.5" />
+                                            </button>
+                                            <div className="text-right">
+                                                <p className="text-white font-bold leading-none">{asset.percentage}%</p>
+                                                <p className="text-[10px] text-slate-400 font-mono mt-1">${asset.value.toLocaleString()}</p>
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
@@ -137,8 +206,11 @@ export default function Portfolio() {
                         <p className="text-sm text-slate-300 leading-relaxed mb-6 font-medium relative z-10">
                             Your Tech exposure has exceeded the 45% threshold. Consider scaling out of AAPL to maintain target allocation.
                         </p>
-                        <button className="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold w-full py-3.5 rounded-xl transition-colors shadow-lg relative z-10">
-                            Review Plan
+                        <button
+                            onClick={() => handleExplain("Why you should rebalance your tech portfolio when it exceeds 45% exposure")}
+                            className="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold w-full py-3.5 rounded-xl transition-colors shadow-lg relative z-10 flex items-center justify-center space-x-2"
+                        >
+                            <Sparkles className="w-4 h-4" /> <span>Explain Insight</span>
                         </button>
                     </div>
                 </div>
@@ -146,3 +218,4 @@ export default function Portfolio() {
         </div>
     );
 }
+

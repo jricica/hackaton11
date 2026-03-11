@@ -1,4 +1,3 @@
-import React from 'react';
 import { User, ShieldCheck, CreditCard, Bell, Key, Settings, ExternalLink } from 'lucide-react';
 
 export default function Profile() {

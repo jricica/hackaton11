@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart2, Briefcase, User, Settings, LogOut,
+  Activity, Briefcase, User, Settings, LogOut,
   Search, Bell, TrendingUp, TrendingDown, ChevronRight, Compass, MessageSquare, Sparkles, Filter, ShieldCheck, Zap
 } from 'lucide-react';
 import { RealtimeChart } from './components/charts/RealtimeChart';
@@ -11,15 +11,8 @@ import Portfolio from './pages/Portfolio';
 import Markets from './pages/Markets';
 import AIAnalytics from './pages/AIAnalytics';
 import Profile from './pages/Profile';
+import { aiService, assetService } from './services/api';
 
-// Mock data to unblock ui
-const MOCK_HISTORY = [
-  { time: '09:00', price: 210.5 },
-  { time: '09:05', price: 211.0 },
-  { time: '09:10', price: 212.3 },
-  { time: '09:15', price: 211.8 },
-  { time: '09:20', price: 213.5 },
-];
 
 function Sidebar() {
   const location = useLocation();
@@ -58,8 +51,8 @@ function Sidebar() {
                 key={item.name}
                 to={item.path}
                 className={`relative flex items-center space-x-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group ${isActive
-                    ? 'bg-gradient-to-r from-emerald-500/10 to-transparent text-emerald-400'
-                    : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
+                  ? 'bg-gradient-to-r from-emerald-500/10 to-transparent text-emerald-400'
+                  : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
                   }`}
               >
                 {isActive && (
@@ -197,20 +190,29 @@ function AIAssistantPanel() {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
+
     setMessages(prev => [...prev, { role: 'user', content: input }]);
+    const currentInput = input;
     setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
+    try {
+      const res = await aiService.explainMetric(currentInput);
       setMessages(prev => [...prev, {
         role: 'ai',
-        content: `Based on real-time order flow and macro conditions, that metric suggests a strong bullish divergence. I've highlighted the relevant support bands on your primary chart.`
+        content: res.explanation
       }]);
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        role: 'ai',
+        content: "Error: No pude conectar con el motor Nexus. Verifica las credenciales."
+      }]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   return (
@@ -250,8 +252,8 @@ function AIAssistantPanel() {
                   {msg.role === 'user' ? <User className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
                 </div>
                 <div className={`p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${msg.role === 'user'
-                    ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 border border-emerald-500/20 text-emerald-50 rounded-br-sm'
-                    : 'bg-[#1E293B]/80 border border-[#334155]/50 text-slate-200 rounded-bl-sm backdrop-blur-md'
+                  ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 border border-emerald-500/20 text-emerald-50 rounded-br-sm'
+                  : 'bg-[#1E293B]/80 border border-[#334155]/50 text-slate-200 rounded-bl-sm backdrop-blur-md'
                   }`}>
                   {msg.content}
                 </div>
@@ -298,6 +300,25 @@ function AIAssistantPanel() {
 }
 
 function Dashboard() {
+  const [assets, setAssets] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      // Usamos top_movers como assets principales para el dashboard
+      const [assetsData, transData] = await Promise.all([
+        assetService.getTopMovers(),
+        // Mocking transactions fetch as we need specialized endpoint or list
+        fetch('http://localhost:8000/api/portfolios/transactions/').then(res => res.json()).catch(() => [])
+      ]);
+      setAssets(assetsData.slice(0, 4));
+      setTransactions(transData.slice(0, 3));
+      setIsLoading(false);
+    };
+    fetchData();
+  }, []);
+
   return (
     <div className="w-full h-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
 
@@ -321,16 +342,28 @@ function Dashboard() {
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 w-full">
-        <MarketCard symbol="AAPL" name="Apple Inc." initialPrice={213.5} change={1.2} delay={0.1} />
-        <MarketCard symbol="TSLA" name="Tesla, Inc." initialPrice={185.3} change={-0.8} delay={0.2} />
-        <MarketCard symbol="MSFT" name="Microsoft Corp." initialPrice={415.8} change={2.1} delay={0.3} />
-        <MarketCard symbol="NVDA" name="NVIDIA Corp." initialPrice={890.2} change={3.4} delay={0.4} />
+        {isLoading ? (
+          [...Array(4)].map((_, i) => (
+            <div key={i} className="h-40 bg-slate-800/50 animate-pulse rounded-3xl border border-slate-700"></div>
+          ))
+        ) : (
+          assets.map((asset, i) => (
+            <MarketCard
+              key={asset.symbol}
+              symbol={asset.symbol}
+              name={asset.name}
+              initialPrice={Number(asset.price)}
+              change={Number(asset.change)}
+              delay={0.1 * i}
+            />
+          ))
+        )}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 w-full">
         <div className="xl:col-span-2 space-y-8 flex flex-col w-full">
           <div className="w-full">
-            <RealtimeChart symbol="AAPL" initialHistory={MOCK_HISTORY} />
+            <RealtimeChart symbol={assets[0]?.symbol || "AAPL"} initialHistory={[]} />
           </div>
 
           <div className="bg-[#0F172A]/80 backdrop-blur-2xl border border-[#1E293B] rounded-3xl p-8 shadow-xl w-full flex-1">
@@ -356,30 +389,34 @@ function Dashboard() {
                   </tr>
                 </thead>
                 <tbody className="text-sm">
-                  {[
-                    { a: 'AAPL', name: 'Apple Inc', t: 'BUY', amt: 10, p: 213.5, date: '09:30:12 AM' },
-                    { a: 'TSLA', name: 'Tesla', t: 'SELL', amt: 5, p: 185.2, date: '08:15:44 AM' },
-                    { a: 'GOOGL', name: 'Alphabet', t: 'BUY', amt: 15, p: 165.4, date: 'YTD 10:00:00 AM' },
-                  ].map((row, i) => (
-                    <tr key={i} className="border-b border-[#1E293B]/50 hover:bg-slate-800/30 transition-colors group">
-                      <td className="py-5 pl-4 flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">{row.a[0]}</div>
-                        <div>
-                          <div className="font-bold text-white uppercase tracking-wider">{row.a} <span className="hidden sm:inline-block text-slate-500 font-medium text-xs ml-1 lowercase truncate max-w-[100px]">{row.name}</span></div>
-                          <div className="text-[10px] text-slate-500 font-mono mt-0.5">{row.date}</div>
-                        </div>
-                      </td>
-                      <td className="py-5">
-                        <span className={`px-3 py-1.5 text-[10px] font-black rounded-md uppercase tracking-widest border ${row.t === 'BUY' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                          }`}>
-                          {row.t === 'BUY' ? '+ LONG' : '- SHORT'}
-                        </span>
-                      </td>
-                      <td className="py-5 text-slate-300 font-mono text-right">{row.amt} <span className="text-slate-600 text-[10px]">UNITS</span></td>
-                      <td className="py-5 text-slate-300 font-mono text-right">${row.p.toFixed(2)}</td>
-                      <td className="py-5 pr-4 font-mono font-bold text-white text-right">${(row.amt * row.p).toFixed(2)}</td>
-                    </tr>
-                  ))}
+                  {isLoading ? (
+                    [...Array(3)].map((_, i) => (
+                      <tr key={i} className="animate-pulse"><td colSpan={5} className="py-4"><div className="h-8 bg-slate-800 rounded"></div></td></tr>
+                    ))
+                  ) : transactions.length === 0 ? (
+                    <tr><td colSpan={5} className="py-10 text-center text-slate-500">No transactions recorded yet.</td></tr>
+                  ) : (
+                    transactions.map((row: any, i: number) => (
+                      <tr key={i} className="border-b border-[#1E293B]/50 hover:bg-slate-800/30 transition-colors group">
+                        <td className="py-5 pl-4 flex items-center space-x-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">{row.symbol?.[0] || 'T'}</div>
+                          <div>
+                            <div className="font-bold text-white uppercase tracking-wider">{row.symbol}</div>
+                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">{row.timestamp}</div>
+                          </div>
+                        </td>
+                        <td className="py-5">
+                          <span className={`px-3 py-1.5 text-[10px] font-black rounded-md uppercase tracking-widest border ${row.type === 'BUY' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                            }`}>
+                            {row.type === 'BUY' ? '+ LONG' : '- SHORT'}
+                          </span>
+                        </td>
+                        <td className="py-5 text-slate-300 font-mono text-right">{row.quantity} <span className="text-slate-600 text-[10px]">UNITS</span></td>
+                        <td className="py-5 text-slate-300 font-mono text-right">${Number(row.price).toFixed(2)}</td>
+                        <td className="py-5 pr-4 font-mono font-bold text-white text-right">${(Number(row.quantity) * Number(row.price)).toFixed(2)}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

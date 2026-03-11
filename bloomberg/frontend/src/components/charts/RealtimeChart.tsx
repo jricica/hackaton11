@@ -43,33 +43,33 @@ export const RealtimeChart: React.FC<Props> = ({ symbol, initialHistory }) => {
         <AreaChart data={chartData}>
           <defs>
             <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10B981" stopOpacity={0.8}/>
-              <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+              <stop offset="5%" stopColor="#10B981" stopOpacity={0.8} />
+              <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <XAxis 
-            dataKey="time" 
-            stroke="#64748B" 
-            tick={{ fill: '#64748B', fontSize: 12 }} 
-            tickMargin={10} 
+          <XAxis
+            dataKey="time"
+            stroke="#64748B"
+            tick={{ fill: '#64748B', fontSize: 12 }}
+            tickMargin={10}
           />
-          <YAxis 
-            domain={['auto', 'auto']} 
-            stroke="#64748B" 
-            tick={{ fill: '#64748B', fontSize: 12 }} 
-            paddings={{ top: 20, bottom: 20 }}
+          <YAxis
+            domain={['auto', 'auto']}
+            stroke="#64748B"
+            tick={{ fill: '#64748B', fontSize: 12 }}
+            padding={{ top: 20, bottom: 20 }}
           />
-          <Tooltip 
-            contentStyle={{ backgroundColor: '#1E293B', borderColor: '#334155', borderRadius: '8px', color: '#fff' }} 
+          <Tooltip
+            contentStyle={{ backgroundColor: '#1E293B', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
             itemStyle={{ color: '#10B981', fontWeight: 600 }}
           />
-          <Area 
-            type="monotone" 
-            dataKey="price" 
-            stroke="#10B981" 
+          <Area
+            type="monotone"
+            dataKey="price"
+            stroke="#10B981"
             strokeWidth={3}
-            fillOpacity={1} 
-            fill="url(#colorPrice)" 
+            fillOpacity={1}
+            fill="url(#colorPrice)"
           />
         </AreaChart>
       </ResponsiveContainer>
