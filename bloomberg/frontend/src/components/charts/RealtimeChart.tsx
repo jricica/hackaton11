@@ -1,3 +1,4 @@
+//frontend/src/components
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMarketStream } from '../../hooks/useMarketStream';
