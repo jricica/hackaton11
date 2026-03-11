@@ -12,7 +12,6 @@ import Markets from './pages/Markets';
 import AIAnalytics from './pages/AIAnalytics';
 import Profile from './pages/Profile';
 
-// Mock data to unblock ui
 const MOCK_HISTORY = [
   { time: '09:00', price: 210.5 },
   { time: '09:05', price: 211.0 },
@@ -25,7 +24,8 @@ function Sidebar() {
   const location = useLocation();
 
   return (
-    <aside className="w-20 lg:w-[280px] bg-[#0B0F19]/90 backdrop-blur-2xl border-r border-[#1E293B]/60 flex flex-col h-screen fixed left-0 top-0 transition-all duration-300 z-50 shadow-[4px_0_24px_-4px_rgba(0,0,0,0.5)]">
+    // En Sidebar(), cambia SOLO esta línea del <aside>:
+<aside style={{ width: '280px', flexShrink: 0 }} className="bg-[#0B0F19]/90 backdrop-blur-2xl border-r border-[#1E293B]/60 flex flex-col h-screen sticky top-0 z-50 shadow-[4px_0_24px_-4px_rgba(0,0,0,0.5)]">
       <div className="p-6 flex items-center justify-center lg:justify-start">
         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center justify-center shrink-0 border border-white/10 relative overflow-hidden group">
           <div className="absolute inset-0 bg-white/20 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></div>
@@ -93,7 +93,7 @@ function Sidebar() {
 
 function Topbar() {
   return (
-    <header className="h-[88px] bg-[#070B14]/80 backdrop-blur-2xl border-b border-[#1E293B]/60 sticky top-0 z-40 flex items-center justify-between px-6 lg:px-12 shadow-sm">
+    <header className="w-full h-[88px] bg-[#070B14]/80 backdrop-blur-2xl border-b border-[#1E293B]/60 sticky top-0 z-40 flex items-center justify-between px-6 lg:px-12 shadow-sm">
       <div className="flex-1 max-w-2xl w-full">
         <div className="relative group flex items-center w-full">
           <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 rounded-full blur group-focus-within:opacity-100 opacity-0 transition-opacity duration-500"></div>
@@ -245,8 +245,7 @@ function AIAssistantPanel() {
               className={`flex w-full ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div className={`flex max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'} items-end space-x-2 space-x-reverse`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mb-1 ${msg.role === 'user' ? 'bg-emerald-500 text-white ml-2' : 'bg-indigo-500 text-white mr-2'
-                  }`}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mb-1 ${msg.role === 'user' ? 'bg-emerald-500 text-white ml-2' : 'bg-indigo-500 text-white mr-2'}`}>
                   {msg.role === 'user' ? <User className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
                 </div>
                 <div className={`p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${msg.role === 'user'
@@ -300,7 +299,6 @@ function AIAssistantPanel() {
 function Dashboard() {
   return (
     <div className="w-full h-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
-
       <section className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
         <div>
           <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-2">
@@ -370,8 +368,7 @@ function Dashboard() {
                         </div>
                       </td>
                       <td className="py-5">
-                        <span className={`px-3 py-1.5 text-[10px] font-black rounded-md uppercase tracking-widest border ${row.t === 'BUY' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                          }`}>
+                        <span className={`px-3 py-1.5 text-[10px] font-black rounded-md uppercase tracking-widest border ${row.t === 'BUY' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
                           {row.t === 'BUY' ? '+ LONG' : '- SHORT'}
                         </span>
                       </td>
@@ -412,19 +409,19 @@ function Dashboard() {
 
 function App() {
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-50 w-full overflow-hidden font-sans selection:bg-emerald-500/30">
+    <div style={{ display: 'flex', minHeight: '100vh' }} className="bg-[#070B14] text-slate-50 font-sans selection:bg-emerald-500/30">
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] sm:top-[-20%] left-[-10%] w-[60%] sm:w-[50%] h-[50%] rounded-full bg-emerald-900/10 blur-[150px] opacity-70" />
-        <div className="absolute bottom-[-10%] sm:bottom-[-20%] right-[-10%] w-[60%] sm:w-[50%] h-[50%] rounded-full bg-indigo-900/10 blur-[150px] opacity-70" />
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-900/10 blur-[150px] opacity-70" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/10 blur-[150px] opacity-70" />
       </div>
 
       <Sidebar />
 
-      <main className="lg:ml-[280px] ml-20 flex flex-col h-screen relative z-10">
+      {/* Sin marginLeft — el flex del padre ya empuja main a la derecha del sidebar */}
+      <main style={{ flex: 1, minWidth: 0, overflow: 'hidden' }} className="flex flex-col h-screen relative z-10">
         <Topbar />
-
-        <div className="flex-1 overflow-y-auto overflow-x-hidden w-full h-full scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent pb-16">
-          <div className="p-4 sm:p-6 lg:p-10 w-full max-w-[1700px] mx-auto flex flex-col items-center justify-start h-full">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pb-16">
+          <div className="p-4 sm:p-6 lg:p-10 max-w-[1700px] mx-auto">
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/portfolio" element={<Portfolio />} />
@@ -438,5 +435,4 @@ function App() {
     </div>
   );
 }
-
 export default App;
